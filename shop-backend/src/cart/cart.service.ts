@@ -9,7 +9,7 @@ import {
 
 import { ProductVariant } from "../product/enities/product-variant.entity";
 import { ProductStatus } from "../product/enities/product.entity";
-import { ProductService } from "../product/product.service";
+import { ProductService } from "../product/services/product.service";
 import { CreateCartItemDto } from "./dto/create-cart-item.dto";
 import { UpdateCartItemDto } from "./dto/update-cart-item.dto";
 import { CartItem } from "./entities/cart-item.entity";

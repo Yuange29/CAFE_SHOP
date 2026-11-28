@@ -6,7 +6,9 @@ import { ProductImage } from "./enities/product-image.entity";
 import { ProductVariant } from "./enities/product-variant.entity";
 import { Product } from "./enities/product.entity";
 import { ProductController } from "./product.controller";
-import { ProductService } from "./product.service";
+import { ImageService } from "./services/image.service";
+import { ProductService } from "./services/product.service";
+import { VariantService } from "./services/variant.service";
 
 @Module({
     imports: [
@@ -18,6 +20,6 @@ import { ProductService } from "./product.service";
         ]),
     ],
     controllers: [ProductController],
-    providers: [ProductService],
+    providers: [ProductService, VariantService, ImageService],
 })
 export class ProductModule {}

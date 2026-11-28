@@ -18,11 +18,17 @@ import { CreateProductVariant } from "./dto/create-product-variant.dto";
 import { CreateProductDto } from "./dto/create-product.dto";
 import { UpdateVariantDto } from "./dto/update-product-variant.dto";
 import { UpdateProductDto } from "./dto/update-product.dto";
-import { ProductService } from "./product.service";
+import { ImageService } from "./services/image.service";
+import { ProductService } from "./services/product.service";
+import { VariantService } from "./services/variant.service";
 
 @Controller("product")
 export class ProductController {
-    constructor(private readonly productService: ProductService) {}
+    constructor(
+        private readonly productService: ProductService,
+        private readonly variantService: VariantService,
+        private readonly imageService: ImageService,
+    ) {}
 
     @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
     @Permission(PermissionAction.CREATE_PRODUCT)
@@ -53,7 +59,7 @@ export class ProductController {
         @GetUser("id") userId: string,
         @Body() dto: UpdateVariantDto,
     ) {
-        return await this.productService.updateVariantDetail(id, dto, userId);
+        return await this.variantService.updateVariantDetail(id, dto, userId);
     }
 
     @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
@@ -64,7 +70,7 @@ export class ProductController {
         @GetUser("id") userId: string,
         @Body() dto: AdjustStockDto,
     ) {
-        return await this.productService.adjustVariantStock(
+        return await this.variantService.adjustVariantStock(
             variantId,
             userId,
             dto,
@@ -79,7 +85,7 @@ export class ProductController {
         @GetUser("id") userId: string,
         @Body() dto: CreateProductVariant,
     ) {
-        return await this.productService.addNewVariant(id, dto, userId);
+        return await this.variantService.addNewVariant(id, dto, userId);
     }
 
     @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
@@ -90,7 +96,7 @@ export class ProductController {
         @Body() dto: CreateProductImage,
         @GetUser("id") userId: string,
     ) {
-        return await this.productService.addNewImage(productId, dto, userId);
+        return await this.imageService.addNewImage(productId, dto, userId);
     }
 
     @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
@@ -101,10 +107,6 @@ export class ProductController {
         @Param("imageId") imageId: string,
         @GetUser("id") userId: string,
     ) {
-        return await this.productService.removeImage(
-            productId,
-            imageId,
-            userId,
-        );
+        return await this.imageService.removeImage(productId, imageId, userId);
     }
 }

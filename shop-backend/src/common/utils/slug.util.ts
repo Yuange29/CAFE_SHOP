@@ -8,3 +8,7 @@ export function slugify(text: string): string {
         .replace(/[^a-z0-9]+/g, "-")
         .replace(/^-+|-+$/g, "");
 }
+/**
+ * // % _ \ là ký tự đặc biệt của LIKE: escape để "100%" tìm đúng chuỗi "100%"
+ */
+export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
