@@ -12,7 +12,7 @@
         "migration:run": "typeorm-ts-node-commonjs migration:run",
         "migration:revert": "typeorm-ts-node-commonjs migration:revert",
         "migration:show": "typeorm-ts-node-commonjs migration:show",
-        "seed:roles": "ts-node src/database/seeds/run-role-seed.ts",
+        "seed:roles": "ts-node -r tsconfig-paths/register src/database/seeds/default-role.seed.ts",
         "lint": "eslint \"src/**/*.ts\"",
         "test": "npm run build && node --test"
     },

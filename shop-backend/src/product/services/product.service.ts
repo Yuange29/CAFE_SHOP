@@ -1,5 +1,4 @@
-import { get } from "http";
-import { DataSource, In, Not, Repository } from "typeorm";
+import { DataSource, In } from "typeorm";
 
 import {
     BadRequestException,
@@ -7,17 +6,12 @@ import {
     Injectable,
     NotFoundException,
 } from "@nestjs/common";
-import { InjectRepository } from "@nestjs/typeorm";
 
 import { Category } from "../../category/entities/category.entity";
 import { uniqueViolationField } from "../../common/utils/db.util";
 import { escapeLike, slugify } from "../../common/utils/slug.util";
-import { AdjustStockDto } from "../dto/adjust-variant.dto";
-import { CreateProductImage } from "../dto/create-product-image.dto";
-import { CreateProductVariant } from "../dto/create-product-variant.dto";
 import { CreateProductDto } from "../dto/create-product.dto";
 import { ListProductQueryDto } from "../dto/query-list-product.dto";
-import { UpdateVariantDto } from "../dto/update-product-variant.dto";
 import { UpdateProductDto } from "../dto/update-product.dto";
 import { ProductImage } from "../enities/product-image.entity";
 import { ProductVariant } from "../enities/product-variant.entity";

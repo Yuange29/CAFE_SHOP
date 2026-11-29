@@ -2,10 +2,11 @@
  * Seed role + permission mặc định. Chạy lại nhiều lần vẫn an toàn (idempotent):
  * chỉ tạo cái còn thiếu, không xóa/ghi đè gì đã có.
  *
- * Chạy:  npx ts-node -r tsconfig-paths/register src/database/seeds/seed-roles.ts
+ * Chạy:  npx ts-node -r tsconfig-paths/register src/database/seeds/default-role.seed.ts
  * (hoặc thêm script "seed:roles" vào package.json)
  */
 
+import * as bcrypt from "bcrypt";
 import { DataSource, In } from "typeorm";
 
 import { NestFactory } from "@nestjs/core";
@@ -14,6 +15,8 @@ import { AppModule } from "../../app.module";
 import { Permission } from "../../role/entities/permission.entity";
 import { RolePermission } from "../../role/entities/role-permission.entity";
 import { Role } from "../../role/entities/role.entity";
+import { AccountStatus } from "../../user/entities/user.entity";
+import { User } from "../entities";
 
 const PERMISSIONS: { permissionCode: string; description: string }[] = [
     { permissionCode: "ADMIN", description: "Toàn quyền hệ thống" },
@@ -91,11 +94,40 @@ async function seed(dataSource: DataSource) {
                 .values(
                     permissions.map((p) => ({
                         roleId: role!.id,
-                        permissionId: p.permissionCode,
+                        permissionId: p.id,
                     })),
                 )
                 .orIgnore()
                 .execute();
+        }
+
+        const admin = await em.exists(User, {
+            where: {
+                email: "#AdMin123@gmail.com",
+            },
+        });
+
+        if (!admin) {
+            const adminRole = await em.findOne(Role, {
+                where: { roleCode: "ADMIN" },
+                select: { id: true },
+            });
+
+            if (!adminRole) {
+                throw new Error("Thiếu role ADMIN");
+            }
+
+            const hashPassword = await bcrypt.hash("#@dM1nwEb#", 10);
+
+            await em.save(
+                User,
+                em.create(User, {
+                    email: "#AdMin123@gmail.com",
+                    passwordHash: hashPassword,
+                    roleId: adminRole.id,
+                    accountStatus: AccountStatus.ACTIVE,
+                }),
+            );
         }
     });
 }
