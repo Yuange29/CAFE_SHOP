@@ -65,7 +65,9 @@ export class ProductService {
                 .groupBy("p.id");
 
             if (categoryIds)
-                qb.andWhere("p.categoryId IN (:categoryIds)", { categoryIds });
+                qb.andWhere("p.categoryId IN (:...categoryIds)", {
+                    categoryIds,
+                });
 
             if (q)
                 qb.andWhere("p.name ILIKE :q", {
@@ -182,8 +184,14 @@ export class ProductService {
         };
     }
 
-    //
-    async getProductByAdmin() {}
+    async getProductByAdmin() {
+        return await this.dataSource.getRepository(Product).find({
+            relations: { variants: true, images: true },
+            order: { createDate: "DESC" },
+
+            // chuẩn hóa lại theo dạng category cha --> con --> product
+        });
+    }
 
     /**
      * create new product

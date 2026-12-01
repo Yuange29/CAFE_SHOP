@@ -1,6 +1,7 @@
 import {
     Body,
     Controller,
+    Get,
     Param,
     Patch,
     Post,
@@ -16,6 +17,7 @@ import { AdjustStockDto } from "./dto/adjust-variant.dto";
 import { CreateProductImage } from "./dto/create-product-image.dto";
 import { CreateProductVariant } from "./dto/create-product-variant.dto";
 import { CreateProductDto } from "./dto/create-product.dto";
+import { ListProductQueryDto } from "./dto/query-list-product.dto";
 import { UpdateVariantDto } from "./dto/update-product-variant.dto";
 import { UpdateProductDto } from "./dto/update-product.dto";
 import { ImageService } from "./services/image.service";
@@ -29,6 +31,23 @@ export class ProductController {
         private readonly variantService: VariantService,
         private readonly imageService: ImageService,
     ) {}
+
+    @Get()
+    async getProduct(@Body() query: ListProductQueryDto) {
+        return await this.productService.getProduct(query);
+    }
+
+    @Get("slug/:slug")
+    async getProductDetail(@Param("slug") slug: string) {
+        return await this.productService.getPublicBySlug(slug);
+    }
+
+    @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
+    @Permission()
+    @Get("admin")
+    async getProductByAdmin() {
+        return await this.productService.getProductByAdmin();
+    }
 
     @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
     @Permission(PermissionAction.CREATE_PRODUCT)
