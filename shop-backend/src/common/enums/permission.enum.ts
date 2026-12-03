@@ -1,4 +1,7 @@
 export enum PermissionAction {
+    // cart
+    // orders
+    CREATE_ORDER = "CREATE_ORDER",
     // product
     CREATE_PRODUCT = "CREATE_PRODUCT",
     UPDATE_PRODUCT = "UPDATE_PRODUCT",

@@ -7,7 +7,6 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 
-import { CategoryService } from "../../category/category.service";
 import { Category } from "../../category/entities/category.entity";
 import { uniqueViolationField } from "../../common/utils/db.util";
 import { escapeLike, slugify } from "../../common/utils/slug.util";
@@ -21,10 +20,7 @@ import { ProductSort } from "../product.enum";
 
 @Injectable()
 export class ProductService {
-    constructor(
-        private readonly dataSource: DataSource,
-        private readonly categoryService: CategoryService,
-    ) {}
+    constructor(private readonly dataSource: DataSource) {}
 
     /**
      * Danh sách công khai

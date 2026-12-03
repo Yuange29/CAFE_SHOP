@@ -1,12 +1,33 @@
-import { Controller } from "@nestjs/common";
+import { Body, Controller, Post, UseGuards } from "@nestjs/common";
 
+import { GetUser } from "../auth/decorators/get-user.decorator";
+import { Permission } from "../auth/decorators/permission.decorator";
+import { JwtAccessAuthGuard } from "../auth/guards/jwt-access.guard";
+import { PermissionsGuard } from "../auth/guards/permissions.guard";
+import { PermissionAction } from "../common/enums/permission.enum";
+import { CreateOrderDto } from "./dto/create-orders.dto";
+import { OrderStatus } from "./enum/orders.enum";
 import { OrdersService } from "./orders.service";
 
 @Controller("orders")
+@UseGuards(JwtAccessAuthGuard, PermissionsGuard)
 export class OrdersController {
     constructor(private readonly orderService: OrdersService) {}
 
-    // POST /orders (đặt hàng)	CREATE_ORDER	Làm trước, phần khó nhất
+    /**
+     * create new order
+     * @param userId userId: user who order
+     * @param dto : user infomation
+     * @returns : order{...}
+     */
+    @Permission(PermissionAction.CREATE_ORDER)
+    @Post()
+    async createNewOrder(
+        @GetUser("id") userId: string,
+        @Body() dto: CreateOrderDto,
+    ) {
+        return await this.orderService.createOrder(userId, dto);
+    }
     // GET /orders	GET_ORDER	Đơn của chính mình, phân trang
     // GET /orders/:id	GET_ORDER	Kèm items và lịch sử trạng thái, kiểm tra đơn thuộc về mình
     // PATCH /orders/:id/cancel	CREATE_ORDER	Chỉ khi đơn còn pending
