@@ -1,4 +1,4 @@
-import { Not, Repository } from "typeorm";
+import { DataSource, Not, Repository } from "typeorm";
 
 import {
     BadRequestException,
@@ -13,27 +13,26 @@ import {
     isUniqueViolation,
 } from "../common/utils/db.util";
 import { slugify } from "../common/utils/slug.util";
-import { Product } from "../product/enities/product.entity";
+import { Product, ProductStatus } from "../product/enities/product.entity";
+import {
+    AdminCategoryNode,
+    CategoryNode,
+    CategoryNodeAdmin,
+    emptyCounts,
+    StatusCounts,
+} from "./category.type";
 import { CreateCategoryDto } from "./dto/create-category.dto";
 import { UpdateCategoryDto } from "./dto/update-category.dto";
 import { Category } from "./entities/category.entity";
-
-export type CategoryNode = {
-    id: string;
-    name: string;
-    slug: string;
-    parentId: string | null;
-    children: CategoryNode[];
-};
 
 @Injectable()
 export class CategoryService {
     constructor(
         @InjectRepository(Category)
         private readonly categoryRepository: Repository<Category>,
-
         @InjectRepository(Product)
         private readonly productCategory: Repository<Product>,
+        private readonly dataSource: DataSource,
     ) {}
 
     async createCategory(dto: CreateCategoryDto) {
@@ -114,6 +113,56 @@ export class CategoryService {
         }
 
         return roots;
+    }
+
+    /**
+     * get api: admin get category: full hd
+     * @returns tree:category with product counts
+     */
+    async getCategoryTree() {
+        const [tree, counts] = await Promise.all([
+            this.getTree(),
+            this.countByCategoryAndStatus(),
+        ]);
+
+        const build = (node: CategoryNodeAdmin): AdminCategoryNode => {
+            const children = node.children.map(build);
+            const own = counts.get(node.id) ?? emptyCounts();
+            return {
+                id: node.id,
+                name: node.name,
+                slug: node.slug,
+                counts: own,
+                branchTotal:
+                    own.total +
+                    children.reduce((sum, c) => sum + c.branchTotal, 0),
+                children,
+            };
+        };
+
+        return tree.map(build);
+    }
+
+    async getBranchCategoryIds(categoryId: string): Promise<string[]> {
+        const rows = await this.dataSource
+            .getRepository(Category)
+            .find({ select: { id: true, parentId: true } });
+
+        if (!rows.some((c) => c.id === categoryId))
+            throw new NotFoundException("Category not found");
+
+        const childrenOf = new Map<string, string[]>();
+        for (const c of rows)
+            if (c.parentId)
+                childrenOf.set(c.parentId, [
+                    ...(childrenOf.get(c.parentId) ?? []),
+                    c.id,
+                ]);
+
+        const ids = [categoryId];
+        for (let i = 0; i < ids.length; i++)
+            ids.push(...(childrenOf.get(ids[i]) ?? []));
+        return ids;
     }
 
     async updateCategory(id: string, dto: UpdateCategoryDto) {
@@ -206,5 +255,33 @@ export class CategoryService {
                 );
             }
         }
+    }
+
+    private async countByCategoryAndStatus(): Promise<
+        Map<string, StatusCounts>
+    > {
+        const rows = await this.dataSource
+            .getRepository(Product)
+            .createQueryBuilder("p")
+            .select("p.categoryId", "categoryId")
+            .addSelect("p.status", "status")
+            .addSelect("COUNT(*)", "count")
+            .groupBy("p.categoryId")
+            .addGroupBy("p.status")
+            .getRawMany<{
+                categoryId: string;
+                status: ProductStatus;
+                count: string;
+            }>();
+
+        const result = new Map<string, StatusCounts>();
+        for (const r of rows) {
+            const counts = result.get(r.categoryId) ?? emptyCounts();
+            const n = Number(r.count);
+            counts[r.status] += n;
+            counts.total += n;
+            result.set(r.categoryId, counts);
+        }
+        return result;
     }
 }

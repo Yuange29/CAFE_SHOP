@@ -7,6 +7,7 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 
+import { CategoryService } from "../../category/category.service";
 import { Category } from "../../category/entities/category.entity";
 import { uniqueViolationField } from "../../common/utils/db.util";
 import { escapeLike, slugify } from "../../common/utils/slug.util";
@@ -20,7 +21,10 @@ import { ProductSort } from "../product.enum";
 
 @Injectable()
 export class ProductService {
-    constructor(private readonly dataSource: DataSource) {}
+    constructor(
+        private readonly dataSource: DataSource,
+        private readonly categoryService: CategoryService,
+    ) {}
 
     /**
      * Danh sách công khai
@@ -185,12 +189,11 @@ export class ProductService {
     }
 
     async getProductByAdmin() {
-        return await this.dataSource.getRepository(Product).find({
+        return this.dataSource.getRepository(Product).find({
             relations: { variants: true, images: true },
-            order: { createDate: "DESC" },
-
-            // chuẩn hóa lại theo dạng category cha --> con --> product
+            order: { variants: { price: "ASC" }, images: { sortOrder: "ASC" } },
         });
+        // chuẩn hóa lại theo dạng category cha --> con --> product
     }
 
     /**
