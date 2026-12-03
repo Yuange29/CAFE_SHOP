@@ -13,8 +13,9 @@ import {
 
 import { decimalTransformer } from "../../common/utils/decimal-tranform.util";
 import { User } from "../../user/entities/user.entity";
+import { OrderStatus, PaymentMethod, PaymentStatus } from "../enum/orders.enum";
 import { OrderItem } from "./order-item.entity";
-import { OrderStatus, OrderStatusHistory } from "./order-status-history.entity";
+import { OrderStatusHistory } from "./order-status-history.entity";
 
 const money = {
     type: "numeric" as const,
@@ -22,17 +23,6 @@ const money = {
     scale: 2,
     transformer: decimalTransformer,
 };
-
-enum PaymentMethod {
-    COD = "cod",
-    BANK_TRANSFER = "bank_transfer",
-}
-
-enum PaymentStatus {
-    UNPAID = "unpaid",
-    PAID = "paid",
-    REFUNDED = "refunded",
-}
 
 @Entity("orders")
 @Index("IDX_orders_user_created", ["userId", "createDate"])
@@ -79,6 +69,16 @@ export class Order {
         default: PaymentStatus.UNPAID,
     })
     paymentStatus: PaymentStatus;
+
+    @Column({ type: "uuid", nullable: true })
+    paymentConfirmedBy: string | null;
+
+    @ManyToOne(() => User, { nullable: true, onDelete: "RESTRICT" })
+    @JoinColumn({ name: "paymentConfirmedBy" })
+    paymentConfirmer: User | null;
+
+    @Column({ type: "timestamptz", nullable: true })
+    paymentConfirmedAt: Date | null;
 
     @Column(money)
     subtotal: number;

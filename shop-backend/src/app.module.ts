@@ -9,6 +9,8 @@ import { UserModule } from "./user/user.module";
 import { CategoryModule } from './category/category.module';
 import { ProductModule } from './product/product.module';
 import { CartModule } from './cart/cart.module';
+import { OrdersModule } from './orders/orders.module';
+import { StockModule } from './stock/stock.module';
 
 @Module({
     imports: [
@@ -25,6 +27,8 @@ import { CartModule } from './cart/cart.module';
         CategoryModule,
         ProductModule,
         CartModule,
+        OrdersModule,
+        StockModule,
     ],
 })
 export class AppModule {}
