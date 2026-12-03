@@ -7,12 +7,13 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 
+import { ProductStatus } from "../../common/enums/product.enum";
 import { uniqueViolationField } from "../../common/utils/db.util";
 import { AdjustStockDto } from "../dto/adjust-variant.dto";
 import { CreateProductVariant } from "../dto/create-product-variant.dto";
 import { UpdateVariantDto } from "../dto/update-product-variant.dto";
 import { ProductVariant } from "../enities/product-variant.entity";
-import { Product, ProductStatus } from "../enities/product.entity";
+import { Product } from "../enities/product.entity";
 
 const MAX_VARIANTS_PER_PRODUCT = 50;
 

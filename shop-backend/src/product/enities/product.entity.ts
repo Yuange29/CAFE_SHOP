@@ -11,15 +11,10 @@ import {
 } from "typeorm";
 
 import { Category } from "../../category/entities/category.entity";
+import { ProductStatus } from "../../common/enums/product.enum";
 import { User } from "../../user/entities/user.entity";
 import { ProductImage } from "./product-image.entity";
 import { ProductVariant } from "./product-variant.entity";
-
-export enum ProductStatus {
-    DRAFT = "draft",
-    ACTIVE = "active",
-    ARCHIVED = "archived", // thay cho deleteDate (xóa mềm)
-}
 
 @Entity("product")
 export class Product {

@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 
 import { Category } from "../../category/entities/category.entity";
+import { ProductSort, ProductStatus } from "../../common/enums/product.enum";
 import { uniqueViolationField } from "../../common/utils/db.util";
 import { escapeLike, slugify } from "../../common/utils/slug.util";
 import { CreateProductDto } from "../dto/create-product.dto";
@@ -15,8 +16,7 @@ import { ListProductQueryDto } from "../dto/query-list-product.dto";
 import { UpdateProductDto } from "../dto/update-product.dto";
 import { ProductImage } from "../enities/product-image.entity";
 import { ProductVariant } from "../enities/product-variant.entity";
-import { Product, ProductStatus } from "../enities/product.entity";
-import { ProductSort } from "../product.enum";
+import { Product } from "../enities/product.entity";
 
 @Injectable()
 export class ProductService {

@@ -10,7 +10,7 @@ import {
     Min,
 } from "class-validator";
 
-import { ProductSort } from "../product.enum";
+import { ProductSort } from "../../common/enums/product.enum";
 
 export class ListProductQueryDto {
     @IsOptional()
