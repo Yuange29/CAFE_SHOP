@@ -9,17 +9,8 @@ import {
 } from "typeorm";
 
 import { User } from "../../user/entities/user.entity";
+import { OrderStatus } from "../enum/orders.enum";
 import { Order } from "./order.entity";
-
-export enum OrderStatus {
-    PENDING = "pending",
-    CONFIRMED = "confirmed",
-    PREPARING = "preparing",
-    READY_FOR_DELIVERY = "ready_for_delivery",
-    COMPLETED = "completed",
-    REJECTED = "rejected",
-    CANCELLED = "cancelled",
-}
 
 @Entity("order_status_history")
 @Index("IDX_order_history_order_created", ["orderId", "createDate"])

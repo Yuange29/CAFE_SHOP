@@ -24,11 +24,13 @@ import { UpdateCartItemDto } from "./dto/update-cart-item.dto";
 export class CartController {
     constructor(private readonly cartService: CartService) {}
 
+    @Permission(PermissionAction.CART)
     @Get()
     async getCart(@GetUser("id") userId: string) {
         return await this.cartService.getCart(userId);
     }
 
+    @Permission(PermissionAction.CART)
     @Post()
     async createCart(
         @GetUser("id") userId: string,
@@ -37,6 +39,7 @@ export class CartController {
         return await this.cartService.addCartItem(userId, dto);
     }
 
+    @Permission(PermissionAction.CART)
     @Patch()
     async updateItemQuantity(
         @GetUser("id") userId: string,
@@ -46,6 +49,7 @@ export class CartController {
         return await this.cartService.updateCartItemQuantity(userId, id, dto);
     }
 
+    @Permission(PermissionAction.CART)
     @Delete()
     async removeCartItem(
         @GetUser("id") userId: string,

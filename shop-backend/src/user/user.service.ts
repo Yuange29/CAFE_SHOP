@@ -1,6 +1,4 @@
 import * as bcrypt from "bcrypt";
-import { Transform } from "class-transformer";
-import { IsEmail, IsOptional, IsString, MinLength } from "class-validator";
 import { Repository } from "typeorm";
 
 import {

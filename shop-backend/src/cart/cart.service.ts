@@ -129,10 +129,7 @@ export class CartService {
         });
     }
 
-    private async lockCart(
-        manager: EntityManager,
-        userId: string,
-    ): Promise<Cart> {
+    async lockCart(manager: EntityManager, userId: string): Promise<Cart> {
         await manager
             .createQueryBuilder()
             .insert()

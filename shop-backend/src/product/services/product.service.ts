@@ -185,12 +185,11 @@ export class ProductService {
     }
 
     async getProductByAdmin() {
-        return await this.dataSource.getRepository(Product).find({
+        return this.dataSource.getRepository(Product).find({
             relations: { variants: true, images: true },
-            order: { createDate: "DESC" },
-
-            // chuẩn hóa lại theo dạng category cha --> con --> product
+            order: { variants: { price: "ASC" }, images: { sortOrder: "ASC" } },
         });
+        // chuẩn hóa lại theo dạng category cha --> con --> product
     }
 
     /**
