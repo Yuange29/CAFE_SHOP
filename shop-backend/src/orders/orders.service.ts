@@ -1,14 +1,19 @@
 import { randomBytes } from "crypto";
 import { DataSource, EntityManager, In } from "typeorm";
 
-import { ConflictException, Injectable } from "@nestjs/common";
+import {
+    ConflictException,
+    Injectable,
+    NotFoundException,
+} from "@nestjs/common";
 
 import { CartService } from "../cart/cart.service";
 import { CartItem } from "../cart/entities/cart-item.entity";
 import { Cart } from "../cart/entities/cart.entity";
+import { ProductStatus } from "../common/enums/product.enum";
 import { uniqueViolationField } from "../common/utils/db.util";
 import { ProductVariant } from "../product/enities/product-variant.entity";
-import { Product, ProductStatus } from "../product/enities/product.entity";
+import { Product } from "../product/enities/product.entity";
 import { StockMovement } from "../stock/entities/stock-movement.entity";
 import { StockMovementType } from "../stock/stock.enum";
 import { CreateOrderDto } from "./dto/create-orders.dto";
@@ -33,6 +38,7 @@ export class OrdersService {
         private readonly cartService: CartService,
     ) {}
 
+    // tạo order
     async createOrder(userId: string, dto: CreateOrderDto) {
         for (let attempt = 1; ; attempt++) {
             try {
@@ -46,6 +52,59 @@ export class OrdersService {
                 throw e;
             }
         }
+    }
+
+    // lấy thông chi tiết cho một order của bản thân (customer)
+    /**
+     * get this order infomation
+     * ### role - customer
+     * @param userId
+     * @param orderCode
+     * @returns order infomation
+     */
+    async getOrderDetail(userId: string, orderCode: string) {
+        return await this.dataSource.transaction(async (manage) => {
+            const orderDetail = await manage.findOneOrFail(Order, {
+                where: { orderCode: orderCode, userId: userId },
+                select: { items: true },
+                relations: { items: true },
+                order: { items: { productNameSnapshot: "ASC" } },
+            });
+
+            return orderDetail;
+        });
+    }
+
+    /**
+     * logic: đơn hàng trong trạng thái: pendding, unpaid
+     * chưa có userID soạn
+     */
+    async acceptPrepareOrder(
+        prepareUserId: string,
+        orderCode: string,
+        ownerId: string,
+    ) {
+        return await this.dataSource.transaction(async (manager) => {
+            const order = await manager.findOneOrFail(Order, {
+                where: { orderCode: orderCode, userId: ownerId },
+                relations: { items: true },
+                order: { items: { variantNameSnapshot: "asc" } },
+                lock: { mode: "pessimistic_write" },
+            });
+
+            if (!order) throw new NotFoundException("Order not found");
+
+            if (order.prepareConfirmedBy !== undefined)
+                throw new ConflictException("this order already have prepared");
+
+            order.prepareConfirmedBy = prepareUserId;
+
+            order.orderStatus = OrderStatus.PREPARING;
+
+            await manager.save(Order, order);
+
+            return order;
+        });
     }
 
     private async placeOrder(
