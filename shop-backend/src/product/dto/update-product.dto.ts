@@ -10,7 +10,7 @@ import {
 } from "class-validator";
 
 import { IsStringRecord } from "../../common/decorators/IsStringRecord.decorator";
-import { ProductStatus } from "../enities/product.entity";
+import { ProductStatus } from "../../common/enums/product.enum";
 import { trim } from "./create-product-image.dto";
 
 export class UpdateProductDto {

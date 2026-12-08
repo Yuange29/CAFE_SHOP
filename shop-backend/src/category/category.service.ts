@@ -8,12 +8,13 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 
+import { ProductStatus } from "../common/enums/product.enum";
 import {
     isForeignKeyViolation,
     isUniqueViolation,
 } from "../common/utils/db.util";
 import { slugify } from "../common/utils/slug.util";
-import { Product, ProductStatus } from "../product/enities/product.entity";
+import { Product } from "../product/enities/product.entity";
 import {
     AdminCategoryNode,
     CategoryNode,

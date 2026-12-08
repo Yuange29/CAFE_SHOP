@@ -1,4 +1,4 @@
-import { ProductStatus } from "../product/enities/product.entity";
+import { ProductStatus } from "../common/enums/product.enum";
 import { CategoryService } from "./category.service";
 
 export type CategoryNode = {
