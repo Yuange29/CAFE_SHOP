@@ -2,6 +2,12 @@ export enum PermissionAction {
     // cart
     // orders
     CREATE_ORDER = "CREATE_ORDER",
+    CANCEL_ORDER = "CANCEL_ORDER",
+    ORDER_VIEW = "ORDER_VIEW",
+    ORDER_VIEW_ALL = "ORDER_VIEW_ALL",
+    ORDER_PREPARE = "ORDER_PREPARE",
+    ORDER_COMPLETED = "ORDER_COMPLETED",
+
     // product
     CREATE_PRODUCT = "CREATE_PRODUCT",
     UPDATE_PRODUCT = "UPDATE_PRODUCT",

@@ -1,13 +1,21 @@
 import {
-    Check, Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany,
-    PrimaryGeneratedColumn, UpdateDateColumn
-} from 'typeorm';
+    Check,
+    Column,
+    CreateDateColumn,
+    Entity,
+    Index,
+    JoinColumn,
+    ManyToOne,
+    OneToMany,
+    PrimaryGeneratedColumn,
+    UpdateDateColumn,
+} from "typeorm";
 
-import { decimalTransformer } from '../../common/utils/decimal-tranform.util';
-import { User } from '../../user/entities/user.entity';
-import { OrderStatus, PaymentMethod, PaymentStatus } from '../enum/orders.enum';
-import { OrderItem } from './order-item.entity';
-import { OrderStatusHistory } from './order-status-history.entity';
+import { decimalTransformer } from "../../common/utils/decimal-tranform.util";
+import { User } from "../../user/entities/user.entity";
+import { OrderStatus, PaymentMethod, PaymentStatus } from "../enum/orders.enum";
+import { OrderItem } from "./order-item.entity";
+import { OrderStatusHistory } from "./order-status-history.entity";
 
 const money = {
     type: "numeric" as const,
@@ -72,6 +80,7 @@ export class Order {
     @Column({ type: "timestamptz", nullable: true })
     paymentConfirmedAt: Date | null;
 
+    @Index()
     @Column({ type: "uuid", nullable: true })
     prepareConfirmedBy: string | null;
 

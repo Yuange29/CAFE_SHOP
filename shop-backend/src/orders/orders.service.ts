@@ -2,6 +2,7 @@ import { DataSource } from "typeorm";
 
 import {
     ConflictException,
+    ForbiddenException,
     Injectable,
     NotFoundException,
 } from "@nestjs/common";
@@ -9,9 +10,13 @@ import {
 import { uniqueViolationField } from "../common/utils/db.util";
 import { CancelOrderDto } from "./dto/cancel-order.dto";
 import { CreateOrderDto } from "./dto/create-orders.dto";
+import { ListQueueOrdersDto } from "./dto/list-queue-order.dto";
+import { OrderItem } from "./entities/order-item.entity";
+import { OrderStatusHistory } from "./entities/order-status-history.entity";
 import { Order } from "./entities/order.entity";
-import { OrderStatus } from "./enum/orders.enum";
+import { OrderStatus, PaymentStatus, QueueSort } from "./enum/orders.enum";
 import { OrderCheckoutHelper } from "./orders.helper";
+import { assertTransition } from "./utils/order-status.util";
 
 const MAX_CODE_RETRIES = 3;
 
@@ -55,7 +60,8 @@ export class OrdersService {
     }
 
     /**
-     * hủy đơn trả hàng bởi chính người đặt
+     * cancel customer order by this customer
+     @return false
      */
     async cancelOrderByCustomer(
         userId: string,
@@ -107,53 +113,180 @@ export class OrdersService {
      * logic: đơn hàng trong trạng thái: pendding, unpaid
      * chưa có userID soạn
      */
-    async acceptPrepareOrder(
-        prepareUserId: string,
-        orderCode: string,
-        ownerId: string,
-    ) {
+    async acceptPrepareOrder(staffId: string, orderId: string) {
         return await this.dataSource.transaction(async (manager) => {
             const order = await manager.findOneOrFail(Order, {
-                where: { orderCode: orderCode, userId: ownerId },
-                relations: { items: true },
-                order: { items: { variantNameSnapshot: "asc" } },
+                where: { id: orderId },
                 lock: { mode: "pessimistic_write" },
             });
 
             if (!order) throw new NotFoundException("Order not found");
 
-            if (order.prepareConfirmedBy !== undefined)
-                throw new ConflictException("this order already have prepared");
+            assertTransition(order.orderStatus, OrderStatus.PREPARING);
 
-            order.prepareConfirmedBy = prepareUserId;
+            await manager.update(Order, order.id, {
+                orderStatus: OrderStatus.PREPARING,
+                prepareConfirmedBy: staffId,
+            });
 
-            order.orderStatus = OrderStatus.PREPARING;
+            await manager.insert(OrderStatusHistory, {
+                orderId: order.id,
+                fromStatus: order.orderStatus,
+                toStatus: OrderStatus.PREPARING,
+                changedBy: staffId,
+            });
 
-            await manager.save(Order, order);
-
-            return order;
+            return manager.findOneOrFail(Order, { where: { id: order.id } });
         });
     }
 
     /**
      * get pending order or only who accept this order
      */
-    async getPendingOrderOrPrepare(prepareId: string) {
-        return await this.dataSource.transaction(async (manager) => {
-            const orders = await manager.findAndCount(Order, {
-                // order ->
-                where: [
-                    {
-                        prepareConfirmedBy: prepareId,
-                        orderStatus: OrderStatus.PENDING,
-                    },
-                ],
-                relations: { items: true },
-                order: { createDate: "ASC" },
-            });
-            if (!orders) throw new NotFoundException("Ordernot found");
+    async getPendingOrder(query: ListQueueOrdersDto) {
+        return await this.listOrder(
+            { orderStatus: OrderStatus.PENDING },
+            query,
+        );
+    }
 
-            return orders;
+    async getMyPerparingOrder(staffId: string, query: ListQueueOrdersDto) {
+        return await this.listOrder(
+            { orderStatus: OrderStatus.PREPARING, prepareConfirmedBy: staffId },
+            query,
+        );
+    }
+
+    // 2 api: xác nhận soạn xong và xác nhận giao thành công
+    async completedPerpare(staffId: string, orderId: string) {
+        return await this.dataSource.transaction(async (manager) => {
+            const order = await manager.findOne(Order, {
+                where: {
+                    id: orderId,
+                },
+                lock: { mode: "pessimistic_write" },
+            });
+            if (!order) throw new NotFoundException("Order not found");
+
+            assertTransition(order.orderStatus, OrderStatus.READY_FOR_DELIVERY);
+
+            if (order.prepareConfirmedBy !== staffId)
+                throw new ForbiddenException(
+                    "Only the staff who accepted this order can mark it as prepared",
+                );
+
+            await manager.update(Order, orderId, {
+                orderStatus: OrderStatus.READY_FOR_DELIVERY,
+            });
+
+            await manager.insert(OrderStatusHistory, {
+                orderId: orderId,
+                fromStatus: order.orderStatus,
+                toStatus: OrderStatus.READY_FOR_DELIVERY,
+                changedBy: staffId,
+            });
+
+            return await manager.findOne(Order, { where: { id: orderId } });
         });
+    }
+
+    async completedDelivery(staffId: string, orderId: string) {
+        return await this.dataSource.transaction(async (manager) => {
+            const order = await manager.findOne(Order, {
+                where: {
+                    id: orderId,
+                },
+                lock: { mode: "pessimistic_write" },
+            });
+            if (!order) throw new NotFoundException("Order not found");
+
+            assertTransition(order.orderStatus, OrderStatus.COMPLETED);
+
+            const now = new Date();
+            const payment =
+                order.paymentStatus === PaymentStatus.PAID
+                    ? {}
+                    : {
+                          paymentStatus: PaymentStatus.PAID,
+                          paymentConfirmedBy: staffId,
+                          paymentConfirmedAt: now,
+                      };
+
+            await manager.update(Order, orderId, {
+                orderStatus: OrderStatus.COMPLETED,
+                completedAt: now,
+                ...payment,
+            });
+
+            await manager.insert(OrderStatusHistory, {
+                orderId: orderId,
+                fromStatus: order.orderStatus,
+                toStatus: OrderStatus.COMPLETED,
+                changedBy: staffId,
+            });
+
+            return manager.findOneOrFail(Order, { where: { id: order.id } });
+        });
+    }
+
+    // sub-method: create list response of query order
+    private async listOrder(
+        where: {
+            orderStatus: OrderStatus;
+            prepareConfirmedBy?: string;
+        },
+        { page, limit, sort }: ListQueueOrdersDto,
+    ) {
+        const [orders, total] = await this.dataSource
+            .getRepository(Order)
+            .findAndCount({
+                where,
+                select: {
+                    id: true,
+                    orderCode: true,
+                    createDate: true,
+                    total: true,
+                    paymentMethod: true,
+                    shippingRecipientName: true,
+                    shippingProvince: true,
+                    customerNote: true,
+                },
+                order: {
+                    createDate: sort === QueueSort.NEWEST ? "DESC" : "ASC",
+                    id: "asc",
+                },
+                skip: (page - 1) * limit,
+                take: limit,
+            });
+
+        const ids = orders.map((o) => o.id);
+        const sums = ids.length
+            ? await this.dataSource
+                  .getRepository(OrderItem)
+                  .createQueryBuilder("i")
+                  .select("i.orderId", "orderId")
+                  .addSelect("COUNT(*)", "lines")
+                  .addSelect("SUM(i.quantity", "quantity")
+                  .where("i.orderId IN(:...ids)", { ids })
+                  .groupBy("i.orderId")
+                  .getRawMany<{
+                      orderIdL: string;
+                      lines: string;
+                      quantity: string;
+                  }>()
+            : [];
+
+        const sumById = new Map(sums.map((s) => [s.orderIdL, s]));
+
+        const items = orders.map((o) => ({
+            ...o,
+            itemLines: Number(sumById.get(o.id)?.lines ?? 0),
+            totalQuantity: Number(sumById.get(o.id)?.quantity),
+        }));
+
+        return {
+            ...items,
+            meta: { page, limit, total, totalPage: Math.ceil(total / limit) },
+        };
     }
 }
