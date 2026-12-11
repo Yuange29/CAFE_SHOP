@@ -23,3 +23,8 @@ export enum QueueSort {
     OLDEST = "oldest", // đơn cũ nhất trước (mặc định): xử lý theo thứ tự đặt
     NEWEST = "newest",
 }
+
+export enum DateSort {
+    NEWEST = "newest",
+    OLDEST = "oldest",
+}

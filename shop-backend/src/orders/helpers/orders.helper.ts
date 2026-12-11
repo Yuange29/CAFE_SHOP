@@ -7,27 +7,27 @@ import {
     NotFoundException,
 } from "@nestjs/common";
 
-import { CartService } from "../cart/cart.service";
-import { CartItem } from "../cart/entities/cart-item.entity";
-import { Cart } from "../cart/entities/cart.entity";
-import { ProductStatus } from "../common/enums/product.enum";
-import { ProductVariant } from "../product/enities/product-variant.entity";
-import { Product } from "../product/enities/product.entity";
-import { StockMovement } from "../stock/entities/stock-movement.entity";
-import { StockMovementType } from "../stock/stock.enum";
-import { CreateOrderDto } from "./dto/create-orders.dto";
-import { OrderItem } from "./entities/order-item.entity";
-import { OrderStatusHistory } from "./entities/order-status-history.entity";
-import { Order } from "./entities/order.entity";
-import { OrderStatus, PaymentStatus } from "./enum/orders.enum";
+import { CartService } from "../../cart/cart.service";
+import { CartItem } from "../../cart/entities/cart-item.entity";
+import { Cart } from "../../cart/entities/cart.entity";
+import { ProductStatus } from "../../common/enums/product.enum";
+import { ProductVariant } from "../../product/enities/product-variant.entity";
+import { Product } from "../../product/enities/product.entity";
+import { StockMovement } from "../../stock/entities/stock-movement.entity";
+import { StockMovementType } from "../../stock/stock.enum";
+import { CreateOrderDto } from "../dto/create-orders.dto";
+import { OrderItem } from "../entities/order-item.entity";
+import { OrderStatusHistory } from "../entities/order-status-history.entity";
+import { Order } from "../entities/order.entity";
+import { OrderStatus, PaymentStatus } from "../enum/orders.enum";
 import {
     buildLines,
     calculateTotals,
     CheckoutLine,
     findLineProblems,
     generateOrderCode,
-} from "./utils/create-orders.utils";
-import { assertTransition } from "./utils/order-status.util";
+} from "../utils/create-orders.utils";
+import { assertTransition } from "../utils/order-status.util";
 
 @Injectable()
 export class OrderCheckoutHelper {

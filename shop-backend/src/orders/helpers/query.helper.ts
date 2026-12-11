@@ -1,0 +1,72 @@
+import { EntityManager } from "typeorm";
+
+import { Injectable } from "@nestjs/common";
+
+import { ListQueueOrdersDto } from "../dto/list-queue-order.dto";
+import { OrderItem } from "../entities/order-item.entity";
+import { Order } from "../entities/order.entity";
+import { OrderStatus, QueueSort } from "../enum/orders.enum";
+
+@Injectable()
+export class OrderQueryHelper {
+    async customerOrderList(manager: EntityManager, userId: string) {}
+
+    async staffListOrder(
+        manager: EntityManager,
+        where: {
+            orderStatus: OrderStatus;
+            prepareConfirmedBy?: string;
+        },
+        { page, limit, sort }: ListQueueOrdersDto,
+    ) {
+        const [orders, total] = await manager.findAndCount(Order, {
+            where,
+            select: {
+                id: true,
+                orderCode: true,
+                createDate: true,
+                total: true,
+                paymentMethod: true,
+                shippingRecipientName: true,
+                shippingProvince: true,
+                customerNote: true,
+            },
+            order: {
+                createDate: sort === QueueSort.NEWEST ? "DESC" : "ASC",
+                id: "asc",
+            },
+            skip: (page - 1) * limit,
+            take: limit,
+        });
+
+        const ids = orders.map((o) => o.id);
+        const sums = ids.length
+            ? await manager
+                  .getRepository(OrderItem)
+                  .createQueryBuilder("i")
+                  .select("i.orderId", "orderId")
+                  .addSelect("COUNT(*)", "lines")
+                  .addSelect("SUM(i.quantity", "quantity")
+                  .where("i.orderId IN(:...ids)", { ids })
+                  .groupBy("i.orderId")
+                  .getRawMany<{
+                      orderIdL: string;
+                      lines: string;
+                      quantity: string;
+                  }>()
+            : [];
+
+        const sumById = new Map(sums.map((s) => [s.orderIdL, s]));
+
+        const items = orders.map((o) => ({
+            ...o,
+            itemLines: Number(sumById.get(o.id)?.lines ?? 0),
+            totalQuantity: Number(sumById.get(o.id)?.quantity),
+        }));
+
+        return {
+            ...items,
+            meta: { page, limit, total, totalPage: Math.ceil(total / limit) },
+        };
+    }
+}

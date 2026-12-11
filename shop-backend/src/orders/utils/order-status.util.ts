@@ -21,7 +21,6 @@ export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
         OrderStatus.COMPLETED,
         OrderStatus.CANCELLED,
     ],
-    // trạng thái cuối: không đi tiếp được
     [OrderStatus.COMPLETED]: [],
     [OrderStatus.REJECTED]: [],
     [OrderStatus.CANCELLED]: [],
