@@ -69,4 +69,12 @@ export class OrderQueryHelper {
             meta: { page, limit, total, totalPage: Math.ceil(total / limit) },
         };
     }
+
+    async getAndBuildOrderDetail(manager: EntityManager, orderId: string) {
+        const order = await manager.findOne(Order, {
+            where: { id: orderId },
+            select: { items: true },
+            order: { items: { variantId: "ASC" } },
+        });
+    }
 }

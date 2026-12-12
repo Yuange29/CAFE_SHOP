@@ -16,7 +16,7 @@ import { CancelOrderDto } from "../dto/cancel-order.dto";
 import { ListQueueOrdersDto } from "../dto/list-queue-order.dto";
 import { StaffOrderService } from "../services/staff-order.service";
 
-@Controller("orders")
+@Controller("staff")
 @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
 export class StaffOrderController {
     constructor(private readonly staffOrderService: StaffOrderService) {}
@@ -26,7 +26,7 @@ export class StaffOrderController {
         return await this.staffOrderService.getPendingOrder(query);
     }
 
-    @Get("staff/my")
+    @Get("my")
     async getMyPrepareOrder(
         @GetUser("id") staffId: string,
         @Body() query: ListQueueOrdersDto,
@@ -34,7 +34,7 @@ export class StaffOrderController {
         return await this.staffOrderService.getMyPerparingOrder(staffId, query);
     }
 
-    @Patch(":id/prepare")
+    @Patch("order/:id/prepare")
     async prepareOrder(
         @Param("id") orderId: string,
         @GetUser("id") staffId: string,
@@ -45,14 +45,14 @@ export class StaffOrderController {
         );
     }
 
-    @Patch(":id/completePrepare")
+    @Patch("order/:id/completePrepare")
     async completePrepare(
         @Param("id") orderId: string,
         @GetUser("id") staffId: string,
     ) {
         return await this.staffOrderService.completedPerpare(staffId, orderId);
     }
-    @Patch(":id/completedDelivery")
+    @Patch("order/:id/completedDelivery")
     async completedDelivery(
         @Param("id") orderId: string,
         @GetUser("id") staffId: string,
@@ -60,7 +60,7 @@ export class StaffOrderController {
         return await this.staffOrderService.completedDelivery(staffId, orderId);
     }
 
-    @Delete(":id/cancel")
+    @Delete("order/:id/cancel")
     async cancelOrderStaff(
         @Param("id") orderId: string,
         @GetUser("id") staffId: string,
@@ -72,4 +72,16 @@ export class StaffOrderController {
             dto,
         );
     }
+
+    // từ chối đơn
+    // PATCH /staff/orders/:orderId/reject
+
+    // lấy thông tin chi tiết của đơn
+    // GET /staff/orders/:orderId
+
+    // lấy những đơn đã có thể giao cho khách
+    // GET /staff/orders/ready-for-delivery
+
+    // xác nhận giao thất bại
+    // PATCH /staff/orders/:orderId/delivery-failed
 }

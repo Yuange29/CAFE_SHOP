@@ -1,8 +1,8 @@
 export enum OrderStatus {
     PENDING = "pending",
-    CONFIRMED = "confirmed",
     PREPARING = "preparing",
     READY_FOR_DELIVERY = "ready_for_delivery",
+    DELIVERED = "delivered",
     COMPLETED = "completed",
     REJECTED = "rejected",
     CANCELLED = "cancelled",
@@ -20,7 +20,7 @@ export enum PaymentStatus {
 }
 
 export enum QueueSort {
-    OLDEST = "oldest", // đơn cũ nhất trước (mặc định): xử lý theo thứ tự đặt
+    OLDEST = "oldest",
     NEWEST = "newest",
 }
 

@@ -26,11 +26,20 @@ const money = {
 
 @Entity("orders")
 @Index("IDX_orders_user_created", ["userId", "createDate"])
+@Index("IDX_orders_status_created", ["orderStatus", "createDate"])
 @Check(
     "CHK_orders_amounts",
     `"subtotal" >= 0 AND "discount" >= 0 AND "shippingFee" >= 0`,
 )
 @Check("CHK_orders_total", `"total" = "subtotal" - "discount" + "shippingFee"`)
+@Check(
+    "CHK_orders_payment_confirmed",
+    `"paymentStatus" <> 'paid' OR ("paymentConfirmedBy" IS NOT NULL AND "paymentConfirmedAt" IS NOT NULL)`,
+)
+@Check(
+    "CHK_orders_prepare_confirmed",
+    `"orderStatus" NOT IN ('preparing','ready_for_delivery','delivered','completed') OR "prepareConfirmedBy" IS NOT NULL`,
+)
 export class Order {
     @PrimaryGeneratedColumn("uuid")
     id: string;

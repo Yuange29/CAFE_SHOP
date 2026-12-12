@@ -9,6 +9,7 @@ import {
 import {
     BadRequestException,
     ConflictException,
+    ForbiddenException,
     Injectable,
     NotFoundException,
 } from "@nestjs/common";
@@ -22,6 +23,7 @@ import { OrderStatusHistory } from "../entities/order-status-history.entity";
 import { Order } from "../entities/order.entity";
 import { DateSort, OrderStatus, PaymentStatus } from "../enum/orders.enum";
 import { OrderCheckoutHelper } from "../helpers/orders.helper";
+import { assertTransition } from "../utils/order-status.util";
 
 const MAX_CODE_RETRIES = 3;
 
@@ -31,8 +33,6 @@ export class CustomerOrdersService {
         private readonly dataSource: DataSource,
         private readonly checkoutHelper: OrderCheckoutHelper,
     ) {}
-
-    //------------------------Customer---------------------
 
     // tạo order
     /**
@@ -201,6 +201,45 @@ export class CustomerOrdersService {
             });
 
             return orderDetail;
+        });
+    }
+
+    // xác nhận là đã nhận được hàng
+    async confirmDeliveried(userId: string, orderId: string) {
+        return await this.dataSource.transaction(async (manager) => {
+            const order = await manager.findOne(Order, {
+                where: { id: orderId, userId },
+                lock: { mode: "pessimistic_write" },
+            });
+            if (!order) throw new NotFoundException(`Order not found`);
+
+            assertTransition(order.orderStatus, OrderStatus.COMPLETED);
+
+            if (order.paymentStatus !== PaymentStatus.PAID)
+                throw new ConflictException(
+                    "Payment of this order has not been confirmed yet",
+                );
+
+            const now = new Date();
+
+            await manager.update(Order, orderId, {
+                orderStatus: OrderStatus.COMPLETED,
+                completedAt: now,
+            });
+
+            await manager.insert(OrderStatusHistory, {
+                orderId: orderId,
+                fromStatus: order.orderStatus,
+                toStatus: OrderStatus.COMPLETED,
+                changedBy: userId,
+            });
+
+            return {
+                id: order.id,
+                orderCode: order.orderCode,
+                orderStatus: OrderStatus.COMPLETED,
+                completedAt: now,
+            };
         });
     }
 

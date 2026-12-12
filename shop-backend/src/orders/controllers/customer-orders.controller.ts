@@ -21,13 +21,13 @@ import { CreateOrderDto } from "../dto/create-orders.dto";
 import { ListMyOrdersQueryDto } from "../dto/customer-query.dto";
 import { CustomerOrdersService } from "../services/customer-orders.service";
 
-@Controller("orders")
+@Controller("customer")
 @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
 export class CustomerOrdersController {
     constructor(private readonly customerService: CustomerOrdersService) {}
 
-    // ---------------------------Customer-------------------------------
-    @Get()
+    // get order list
+    @Get("orders")
     async getOrderList(
         @GetUser("id") userId: string,
         @Body() query: ListMyOrdersQueryDto,
@@ -35,7 +35,8 @@ export class CustomerOrdersController {
         return await this.customerService.listMyOrders(userId, query);
     }
 
-    @Get(":id")
+    // get order detail
+    @Get("order/:id")
     async getOrderDetail(
         @GetUser("id") userId: string,
         @Param("id") orderId: string,
@@ -50,7 +51,7 @@ export class CustomerOrdersController {
      * @returns : order{...}
      */
     @Permission(PermissionAction.CREATE_ORDER)
-    @Post()
+    @Post("order")
     async createNewOrder(
         @GetUser("id") userId: string,
         @Body() dto: CreateOrderDto,
@@ -63,7 +64,7 @@ export class CustomerOrdersController {
     // PATCH /orders/:id/cancel	CREATE_ORDER	Chỉ khi đơn còn pending
 
     @Permission(PermissionAction.CANCEL_ORDER)
-    @Delete(":id/customer/cancel")
+    @Delete("order/:id/cancel")
     async cancelPendingOrderByCustomer(
         @GetUser("id") userId: string,
         @Param("id") id: string,
@@ -75,4 +76,23 @@ export class CustomerOrdersController {
             dto,
         );
     }
+
+    // PATCH /customer/orders/:orderId/confirm-received
+
+    /**
+     * comfirm order by customer
+     * @api customer/:id/confirm-received
+     * @param orderId order identity
+     * @param userId user identity
+     * @returns
+     */
+    @Patch("/order/:id/confirm-received")
+    async confirmReceived(
+        @Param("id") orderId: string,
+        @GetUser("id") userId: string,
+    ) {
+        return await this.customerService.confirmDeliveried(userId, orderId);
+    }
+
+    // POST /customer/orders/:orderId/reorder
 }

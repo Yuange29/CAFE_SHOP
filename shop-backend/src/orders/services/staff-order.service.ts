@@ -118,6 +118,7 @@ export class StaffOrderService {
         });
     }
 
+    // chuyển order status từ ready for delivery thành deliveried
     async completedDelivery(staffId: string, orderId: string) {
         return await this.dataSource.transaction(async (manager) => {
             const order = await manager.findOne(Order, {
@@ -128,7 +129,7 @@ export class StaffOrderService {
             });
             if (!order) throw new NotFoundException("Order not found");
 
-            assertTransition(order.orderStatus, OrderStatus.COMPLETED);
+            assertTransition(order.orderStatus, OrderStatus.DELIVERED);
 
             const now = new Date();
             const payment =
@@ -141,7 +142,7 @@ export class StaffOrderService {
                       };
 
             await manager.update(Order, orderId, {
-                orderStatus: OrderStatus.COMPLETED,
+                orderStatus: OrderStatus.DELIVERED,
                 completedAt: now,
                 ...payment,
             });
@@ -149,7 +150,7 @@ export class StaffOrderService {
             await manager.insert(OrderStatusHistory, {
                 orderId: orderId,
                 fromStatus: order.orderStatus,
-                toStatus: OrderStatus.COMPLETED,
+                toStatus: OrderStatus.DELIVERED,
                 changedBy: staffId,
             });
 

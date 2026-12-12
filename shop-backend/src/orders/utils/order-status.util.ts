@@ -8,24 +8,24 @@ import { OrderStatus } from "../enum/orders.enum";
  */
 export const ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
     [OrderStatus.PENDING]: [
-        OrderStatus.CONFIRMED,
+        OrderStatus.PREPARING,
         OrderStatus.REJECTED,
         OrderStatus.CANCELLED,
     ],
-    [OrderStatus.CONFIRMED]: [OrderStatus.PREPARING, OrderStatus.CANCELLED],
     [OrderStatus.PREPARING]: [
         OrderStatus.READY_FOR_DELIVERY,
         OrderStatus.CANCELLED,
     ],
     [OrderStatus.READY_FOR_DELIVERY]: [
-        OrderStatus.COMPLETED,
-        OrderStatus.CANCELLED,
+        OrderStatus.DELIVERED,
+        OrderStatus.REJECTED,
     ],
+    [OrderStatus.DELIVERED]: [OrderStatus.COMPLETED, OrderStatus.REJECTED],
+    // trạng thái cuối: không đi tiếp được
     [OrderStatus.COMPLETED]: [],
     [OrderStatus.REJECTED]: [],
     [OrderStatus.CANCELLED]: [],
 };
-
 export function assertTransition(from: OrderStatus, to: OrderStatus): void {
     if (!ORDER_TRANSITIONS[from].includes(to))
         throw new ConflictException(
