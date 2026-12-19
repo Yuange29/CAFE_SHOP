@@ -1,4 +1,3 @@
-import { get } from "http";
 
 import {
     Body,
@@ -59,10 +58,6 @@ export class CustomerOrdersController {
         return await this.customerService.createOrder(userId, dto);
     }
 
-    // GET /orders	GET_ORDER	Đơn của chính mình, phân trang
-    // GET /orders/:id	GET_ORDER	Kèm items và lịch sử trạng thái, kiểm tra đơn thuộc về mình
-    // PATCH /orders/:id/cancel	CREATE_ORDER	Chỉ khi đơn còn pending
-
     @Permission(PermissionAction.CANCEL_ORDER)
     @Delete("order/:id/cancel")
     async cancelPendingOrderByCustomer(
@@ -76,8 +71,6 @@ export class CustomerOrdersController {
             dto,
         );
     }
-
-    // PATCH /customer/orders/:orderId/confirm-received
 
     /**
      * comfirm order by customer
@@ -95,4 +88,11 @@ export class CustomerOrdersController {
     }
 
     // POST /customer/orders/:orderId/reorder
+    @Post("reOrder/:id")
+    async reorder(
+        @Param("id") orderId: string,
+        @GetUser("id") userId: string,
+    ) {
+        return await this.customerService.reorderOrder(orderId , userId);
+    }
 }

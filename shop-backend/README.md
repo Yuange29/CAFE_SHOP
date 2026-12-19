@@ -8,7 +8,7 @@ Backend khởi tạo cho website thương mại điện tử: NestJS + TypeScrip
 - Đã tạo Entity nền tảng theo `database.txt`: ROLE, USER, PERMISSION, ROLE_PERMISSION, CATEGORY, PRODUCT, PRODUCT_VARIANT, INVENTORY, STOCK_MOVEMENT.
 - Bigint ID được map thành `string` trong TypeScript để tránh mất chính xác số nguyên lớn. Các cột dùng kiểu tương thích PostgreSQL.
 - DECIMAL được map thành `string`; không dùng `number` cho tiền.
-- `synchronize` hiện bật cho môi trường phát triển; production nên tắt và quản lý schema bằng migration.
+- Tự động đồng bộ schema (`synchronize`) đã tắt để TypeORM không tự ý thay đổi/xóa enum và các kiểu dữ liệu đang được nhiều cột sử dụng.
 - `USER.password_hash` có `select: false` để tránh trả trường hash trong truy vấn thông thường.
 
 ## Chạy local
@@ -21,7 +21,7 @@ Backend khởi tạo cho website thương mại điện tử: NestJS + TypeScrip
 
 ## Migration
 
-Sau khi cài dependencies và cấu hình database, dùng TypeORM migration. Không bật `synchronize` trong môi trường có dữ liệu; đặt `synchronize: false` trước khi chạy production.
+Sau khi cài dependencies và cấu hình database, dùng TypeORM migration để cập nhật schema. Tạo và chạy migration trước khi triển khai các thay đổi Entity; không bật `synchronize` trong môi trường có dữ liệu.
 
 ## Lưu ý thiết kế
 

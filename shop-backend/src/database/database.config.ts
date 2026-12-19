@@ -14,7 +14,7 @@ export const databaseConfig = (
     database: config.get<string>("DB_DATABASE", "shop_db"),
     entities,
     dropSchema: false,
-    synchronize: true,
+    synchronize: false,
     logging: config.get<string>("DB_LOGGING", "false") === "true",
     migrations: ["dist/database/migrations/*.js"],
     migrationsTableName: "typeorm_migrations",

@@ -33,7 +33,6 @@ import { assertTransition } from "../utils/order-status.util";
 export class OrderCheckoutHelper {
     constructor(private readonly cartService: CartService) {}
 
-    /** Gọi bên trong dataSource.transaction, truyền đúng manager của transaction đó */
     async placeOrder(
         manager: EntityManager,
         userId: string,

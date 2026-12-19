@@ -172,7 +172,7 @@ export class CartService {
             );
     }
 
-    private async buildCartView(manager: EntityManager, cartId: string) {
+    async buildCartView(manager: EntityManager, cartId: string) {
         const items = await manager.find(CartItem, {
             where: { cartId },
             relations: { variant: { product: true } },
