@@ -1,3 +1,4 @@
+import { get } from "http";
 
 import {
     Body,
@@ -20,8 +21,8 @@ import { CreateOrderDto } from "../dto/create-orders.dto";
 import { ListMyOrdersQueryDto } from "../dto/customer-query.dto";
 import { CustomerOrdersService } from "../services/customer-orders.service";
 
-@Controller("customer")
 @UseGuards(JwtAccessAuthGuard, PermissionsGuard)
+@Controller("customer")
 export class CustomerOrdersController {
     constructor(private readonly customerService: CustomerOrdersService) {}
 
@@ -89,10 +90,7 @@ export class CustomerOrdersController {
 
     // POST /customer/orders/:orderId/reorder
     @Post("reOrder/:id")
-    async reorder(
-        @Param("id") orderId: string,
-        @GetUser("id") userId: string,
-    ) {
-        return await this.customerService.reorderOrder(orderId , userId);
+    async reorder(@Param("id") orderId: string, @GetUser("id") userId: string) {
+        return await this.customerService.reorderOrder(orderId, userId);
     }
 }

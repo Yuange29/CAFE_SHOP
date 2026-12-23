@@ -1,7 +1,8 @@
 import { EntityManager } from "typeorm";
 
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 
+import { AdjustStockDto } from "../../stock/dto/adjust-stock.dto";
 import { ListQueueOrdersDto } from "../dto/list-queue-order.dto";
 import { OrderItem } from "../entities/order-item.entity";
 import { Order } from "../entities/order.entity";
@@ -76,5 +77,34 @@ export class OrderQueryHelper {
             select: { items: true },
             order: { items: { variantId: "ASC" } },
         });
+
+        if (!order) throw new NotFoundException("Order not found");
+
+        return this.buildOrderResult(order);
+    }
+
+    // return simple result only for prepare
+    private buildOrderResult(order: Order) {
+        const line: {
+            id: string;
+            name: string;
+            quantity: number;
+        }[] = [];
+
+        return {
+            orderId: order.id,
+            note: order.customerNote,
+            orderCode: order.orderCode,
+            customerName: order.shippingRecipientName,
+            address: order.shippingAddressLine,
+            phoneNumber: order.shippingRecipientPhone,
+            fee: order.total,
+            items: order.items.map((item) => ({
+                variantId: item.id,
+                variantName: item.variantNameSnapshot,
+                quantity: item.quantity,
+                price: item.unitPrice,
+            })),
+        };
     }
 }

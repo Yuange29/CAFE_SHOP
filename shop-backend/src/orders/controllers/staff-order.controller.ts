@@ -73,14 +73,24 @@ export class StaffOrderController {
         );
     }
 
-    // từ chối đơn
-    // PATCH /staff/orders/:orderId/reject
+    @Patch("orders/:id/reject")
+    async rejectOrderbyId(
+        @Param("id") orderId: string,
+        @GetUser("id") staffId: string,
+        @Body() dto: CancelOrderDto,
+    ) {
+        return await this.staffOrderService.rejectOrder(orderId, staffId, dto);
+    }
 
-    // lấy thông tin chi tiết của đơn
-    // GET /staff/orders/:orderId
+    @Get("order/:id")
+    async getOrder(@Param("id") orderId: string) {
+        return await this.staffOrderService.getOrderDetail(orderId);
+    }
 
-    // lấy những đơn đã có thể giao cho khách
-    // GET /staff/orders/ready-for-delivery
+    @Get("orders/ready-for-delivery")
+    async getOrderDelivery(@Body() dto: ListQueueOrdersDto) {
+        return await this.staffOrderService.getOrderReadyForDelivery(dto);
+    }
 
     // xác nhận giao thất bại
     // PATCH /staff/orders/:orderId/delivery-failed

@@ -9,6 +9,7 @@ import { StaffOrderController } from "./controllers/staff-order.controller";
 import { Order } from "./entities/order.entity";
 import { OrderCheckoutHelper } from "./helpers/orders.helper";
 import { OrderQueryHelper } from "./helpers/query.helper";
+import { StockHelper } from "./helpers/stock.helper";
 import { CustomerOrdersService } from "./services/customer-orders.service";
 import { StaffOrderService } from "./services/staff-order.service";
 
@@ -20,6 +21,7 @@ import { StaffOrderService } from "./services/staff-order.service";
         CartService,
         OrderCheckoutHelper,
         OrderQueryHelper,
+        StockHelper,
     ],
     controllers: [CustomerOrdersController, StaffOrderController],
 })

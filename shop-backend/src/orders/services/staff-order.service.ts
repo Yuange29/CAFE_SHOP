@@ -1,6 +1,7 @@
 import { DataSource } from "typeorm";
 
 import {
+    ConflictException,
     ForbiddenException,
     Injectable,
     NotFoundException,
@@ -13,7 +14,8 @@ import { Order } from "../entities/order.entity";
 import { OrderStatus, PaymentStatus } from "../enum/orders.enum";
 import { OrderCheckoutHelper } from "../helpers/orders.helper";
 import { OrderQueryHelper } from "../helpers/query.helper";
-import { assertTransition } from "../utils/order-status.util";
+import { StockHelper } from "../helpers/stock.helper";
+import { assertTransition, changeStatus } from "../utils/order-status.util";
 
 @Injectable()
 export class StaffOrderService {
@@ -21,6 +23,7 @@ export class StaffOrderService {
         private readonly dataSource: DataSource,
         private readonly checkoutHelper: OrderCheckoutHelper,
         private readonly orderQueryHelper: OrderQueryHelper,
+        private readonly stockHelper: StockHelper,
     ) {}
 
     /**
@@ -170,6 +173,67 @@ export class StaffOrderService {
                 staffId,
                 dto.reason,
             );
+        });
+    }
+
+    async getOrderDetail(orderId: string) {
+        return await this.dataSource.transaction(async (manager) => {
+            return await this.orderQueryHelper.getAndBuildOrderDetail(
+                manager,
+                orderId,
+            );
+        });
+    }
+
+    /**
+     * get order which already for delivery
+     * @param dto page, limit, sortType
+     * @returns order list
+     */
+    async getOrderReadyForDelivery(dto: ListQueueOrdersDto) {
+        return await this.dataSource.transaction(async (manager) => {
+            return await this.orderQueryHelper.staffListOrder(
+                manager,
+                { orderStatus: OrderStatus.READY_FOR_DELIVERY },
+                dto,
+            );
+        });
+    }
+
+    /**
+     * reject order y orderId
+     * if orderpayment is paid then throw exc
+     * else restock by variantIds from order Item
+     * @param orderId
+     * @param staffId actor
+     * @param dto reason
+     * @returns not found
+     */
+    async rejectOrder(orderId: string, staffId: string, dto: CancelOrderDto) {
+        return await this.dataSource.transaction(async (manager) => {
+            const order = await changeStatus(
+                manager,
+                orderId,
+                OrderStatus.REJECTED,
+                staffId,
+                { reason: dto.reason, allowedFrom: [OrderStatus.PENDING] },
+            );
+
+            if (order.paymentStatus === PaymentStatus.PAID) {
+                throw new ConflictException(
+                    "Order is already paid; its needs a refund progress insteaf of plain reject",
+                );
+            }
+
+            await this.stockHelper.restockRejectOrder(
+                manager,
+                orderId,
+                staffId,
+            );
+
+            return await manager.findOneOrFail(Order, {
+                where: { id: order.id },
+            });
         });
     }
 }

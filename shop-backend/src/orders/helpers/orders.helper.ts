@@ -264,4 +264,20 @@ export class OrderCheckoutHelper {
 
         await manager.insert(StockMovement, movements);
     }
+
+    async updateOrderStatus(
+        manager: EntityManager,
+        order: Order,
+        status: OrderStatus,
+        staffId: string,
+    ) {
+        assertTransition(order.orderStatus, status);
+
+        await manager.insert(OrderStatusHistory, {
+            orderId: order.id,
+            fromStatus: order.orderStatus,
+            toStatus: status,
+            changedBy: staffId,
+        });
+    }
 }
