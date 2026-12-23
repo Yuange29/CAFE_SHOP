@@ -38,6 +38,19 @@ export type ReorderResult =
     | "out_of_stock"
     | "cart_full"; // giỏ đã đủ số dòng tối đa
 
+export type ReorderPlan = {
+    report: ReorderLine[];
+    toUpdate: {
+        id: string;
+        quantity: number;
+    }[];
+    toInsert: {
+        cartId: string;
+        variantId: string;
+        quantity: number;
+    }[];
+};
+
 export interface ReorderLine {
     variantId: string;
     productName: string;

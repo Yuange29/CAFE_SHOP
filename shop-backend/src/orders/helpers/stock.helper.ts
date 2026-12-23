@@ -9,7 +9,8 @@ import { OrderItem } from "../entities/order-item.entity";
 
 @Injectable()
 export class StockHelper {
-    async restockRejectOrder(
+    // restock byb order
+    async restockOrder(
         manager: EntityManager,
         orderId: string,
         actorId: string,

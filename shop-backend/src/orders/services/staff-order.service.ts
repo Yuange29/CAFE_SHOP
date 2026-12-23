@@ -225,11 +225,7 @@ export class StaffOrderService {
                 );
             }
 
-            await this.stockHelper.restockRejectOrder(
-                manager,
-                orderId,
-                staffId,
-            );
+            await this.stockHelper.restockOrder(manager, orderId, staffId);
 
             return await manager.findOneOrFail(Order, {
                 where: { id: order.id },

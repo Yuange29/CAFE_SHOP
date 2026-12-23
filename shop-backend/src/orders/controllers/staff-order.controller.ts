@@ -91,7 +91,4 @@ export class StaffOrderController {
     async getOrderDelivery(@Body() dto: ListQueueOrdersDto) {
         return await this.staffOrderService.getOrderReadyForDelivery(dto);
     }
-
-    // xác nhận giao thất bại
-    // PATCH /staff/orders/:orderId/delivery-failed
 }

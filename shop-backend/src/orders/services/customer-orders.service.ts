@@ -40,7 +40,7 @@ import {
     USABLE,
 } from "../enum/orders.enum";
 import { OrderCheckoutHelper } from "../helpers/orders.helper";
-import { buildLines } from "../utils/create-orders.utils";
+import { OrderQueryHelper } from "../helpers/query.helper";
 import { assertTransition } from "../utils/order-status.util";
 
 const MAX_CODE_RETRIES = 3;
@@ -51,9 +51,9 @@ export class CustomerOrdersService {
         private readonly dataSource: DataSource,
         private readonly cartService: CartService,
         private readonly checkoutHelper: OrderCheckoutHelper,
+        private readonly queryHelper: OrderQueryHelper,
     ) {}
 
-    // tạo order
     /**
      * place order: create order in database
      * @param userId: customer who order this order
@@ -78,110 +78,11 @@ export class CustomerOrdersService {
     // reOrder order by this order id (create cart -> new order)
     async reorderOrder(orderId: string, userId: string) {
         return await this.dataSource.transaction(async (manager) => {
-            const order = await manager.findOneOrFail(Order, {
-                where: { id: orderId, userId },
-                select: { id: true },
-            });
-
-            if (!order) throw new NotFoundException("Order not found");
-
-            const orderItems = await manager.find(OrderItem, {
-                where: { orderId },
-                order: { variantId: "ASC" },
-            });
-
-            const cart = await this.cartService.lockCart(manager, userId);
-            const cartItems = await manager.find(CartItem, {
-                where: { cartId: cart.id },
-            });
-            const inCart = new Map(cartItems.map((c) => [c.variantId, c]));
-
-            const sellable = await manager.find(ProductVariant, {
-                where: {
-                    id: In(orderItems.map((i) => i.variantId)),
-                    isActive: true,
-                    product: { status: ProductStatus.ACTIVE },
-                },
-                select: { id: true, stockQuantity: true },
-            });
-
-            const stockOf = new Map(
-                sellable.map((s) => [s.id, s.stockQuantity]),
+            return await this.checkoutHelper.reorderOrder(
+                manager,
+                orderId,
+                userId,
             );
-
-            let lineCount = sellable.length;
-            const toInsert: {
-                cartId: string;
-                variantId: string;
-                quantity: number;
-            }[] = [];
-
-            const report: ReorderLine[] = [];
-
-            for (const oi of orderItems) {
-                const existing = inCart.get(oi.variantId);
-                const line = (
-                    result: ReorderResult,
-                    quantityInCart: number,
-                ): ReorderLine => ({
-                    variantId: oi.variantId,
-                    productName: oi.productNameSnapshot,
-                    variantName: oi.variantNameSnapshot,
-                    requested: oi.quantity,
-                    quantityInCart,
-                    result,
-                });
-
-                const stock = stockOf.get(oi.variantId);
-                if (stock == undefined) {
-                    report.push(line("unavailable", existing?.quantity ?? 0));
-                    continue;
-                }
-
-                if (stock == 0) {
-                    report.push(line("out_of_stock", existing?.quantity ?? 0));
-                    continue;
-                }
-
-                const wanted = Math.min(oi.quantity, MAX_QTY_PER_ITEM, stock);
-                const finalQty = Math.max(existing?.quantity ?? 0, wanted);
-                const result: ReorderResult =
-                    wanted < oi.quantity
-                        ? "reduced"
-                        : existing && finalQty === existing?.quantity
-                          ? "unchanged"
-                          : "added";
-                if (existing) {
-                    if (finalQty > existing.quantity)
-                        await manager.update(CartItem, existing.id, {
-                            quantity: finalQty,
-                        });
-                } else if (lineCount >= MAX_DISTINCT_ITEMS) {
-                    report.push(line("cart_full", 0));
-                    continue;
-                } else {
-                    toInsert.push({
-                        cartId: cart.id,
-                        variantId: oi.variantId,
-                        quantity: finalQty,
-                    });
-                    lineCount++;
-                }
-                report.push(line(result, finalQty));
-            }
-
-            if (toInsert.length > 0) await manager.insert(CartItem, toInsert);
-
-            if (!report.some((l) => USABLE.includes(l.result)))
-                throw new ConflictException({
-                    message: "None of the items in this order can be reordered",
-                    items: report,
-                });
-
-            return {
-                report,
-                cart: await this.cartService.buildCartView(manager, cart.id),
-            };
         });
     }
 
@@ -278,39 +179,7 @@ export class CustomerOrdersService {
         });
         if (!order) throw new NotFoundException("Order not found");
 
-        return {
-            id: order.id,
-            orderCode: order.orderCode,
-            orderStatus: order.orderStatus,
-            paymentMethod: order.paymentMethod,
-            paymentStatus: order.paymentStatus,
-            subtotal: order.subtotal,
-            discount: order.discount,
-            shippingFee: order.shippingFee,
-            total: order.total,
-            shipping: {
-                recipientName: order.shippingRecipientName,
-                recipientPhone: order.shippingRecipientPhone,
-                addressLine: order.shippingAddressLine,
-                ward: order.shippingWard,
-                province: order.shippingProvince,
-            },
-            customerNote: order.customerNote,
-            createDate: order.createDate,
-            items: order.items.map((i) => ({
-                variantId: i.variantId,
-                productName: i.productNameSnapshot,
-                variantName: i.variantNameSnapshot,
-                unitPrice: i.unitPrice,
-                quantity: i.quantity,
-                lineTotal: i.unitPrice * i.quantity,
-            })),
-            history: order.statusHistory.map((h) => ({
-                toStatus: h.toStatus,
-                reason: h.reason,
-                createDate: h.createDate,
-            })),
-        };
+        return this.queryHelper.buildOrderResult(order);
     }
 
     /**

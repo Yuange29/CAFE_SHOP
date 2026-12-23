@@ -2,7 +2,6 @@ import { EntityManager } from "typeorm";
 
 import { Injectable, NotFoundException } from "@nestjs/common";
 
-import { AdjustStockDto } from "../../stock/dto/adjust-stock.dto";
 import { ListQueueOrdersDto } from "../dto/list-queue-order.dto";
 import { OrderItem } from "../entities/order-item.entity";
 import { Order } from "../entities/order.entity";
@@ -12,6 +11,7 @@ import { OrderStatus, QueueSort } from "../enum/orders.enum";
 export class OrderQueryHelper {
     async customerOrderList(manager: EntityManager, userId: string) {}
 
+    // list order by dto: condition avalable for staff
     async staffListOrder(
         manager: EntityManager,
         where: {
@@ -71,6 +71,7 @@ export class OrderQueryHelper {
         };
     }
 
+    // get order list only for type of gallery (few infomation)
     async getAndBuildOrderDetail(manager: EntityManager, orderId: string) {
         const order = await manager.findOne(Order, {
             where: { id: orderId },
@@ -84,26 +85,38 @@ export class OrderQueryHelper {
     }
 
     // return simple result only for prepare
-    private buildOrderResult(order: Order) {
-        const line: {
-            id: string;
-            name: string;
-            quantity: number;
-        }[] = [];
-
+    buildOrderResult(order: Order) {
         return {
-            orderId: order.id,
-            note: order.customerNote,
+            id: order.id,
             orderCode: order.orderCode,
-            customerName: order.shippingRecipientName,
-            address: order.shippingAddressLine,
-            phoneNumber: order.shippingRecipientPhone,
-            fee: order.total,
-            items: order.items.map((item) => ({
-                variantId: item.id,
-                variantName: item.variantNameSnapshot,
-                quantity: item.quantity,
-                price: item.unitPrice,
+            orderStatus: order.orderStatus,
+            paymentMethod: order.paymentMethod,
+            paymentStatus: order.paymentStatus,
+            subtotal: order.subtotal,
+            discount: order.discount,
+            shippingFee: order.shippingFee,
+            total: order.total,
+            shipping: {
+                recipientName: order.shippingRecipientName,
+                recipientPhone: order.shippingRecipientPhone,
+                addressLine: order.shippingAddressLine,
+                ward: order.shippingWard,
+                province: order.shippingProvince,
+            },
+            customerNote: order.customerNote,
+            createDate: order.createDate,
+            items: order.items.map((i) => ({
+                variantId: i.variantId,
+                productName: i.productNameSnapshot,
+                variantName: i.variantNameSnapshot,
+                unitPrice: i.unitPrice,
+                quantity: i.quantity,
+                lineTotal: i.unitPrice * i.quantity,
+            })),
+            history: order.statusHistory.map((h) => ({
+                toStatus: h.toStatus,
+                reason: h.reason,
+                createDate: h.createDate,
             })),
         };
     }
